@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>🍬 Candy Popularity Game</title>
+
+<style>
+:root{
+  --pink:#ff6fae;
+  --purple:#7b6cff;
+  --yellow:#ffd66b;
+  --bg:#fff7fb;
+  --card:#ffffff;
+  --ink:#333;
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  padding:24px;
+  font-family:"Comic Sans MS","Segoe UI",system-ui,sans-serif;
+  background:linear-gradient(180deg,var(--bg),#fff);
+  color:var(--ink);
+}
+
+h1{
+  margin:0 0 6px;
+  font-size:36px;
+  text-align:center;
+}
+
+.subtitle{
+  text-align:center;
+  color:#666;
+  margin-bottom:22px;
+}
+
+.card{
+  background:var(--card);
+  border-radius:24px;
+  padding:20px;
+  margin-bottom:20px;
+  box-shadow:0 12px 30px rgba(0,0,0,.08);
+}
+
+.card h2{
+  margin:0 0 12px;
+  font-size:22px;
+}
+
+.row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:10px 0;
+  border-bottom:1px dashed #eee;
+}
+.row:last-child{border-bottom:none}
+
+.switch{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+
+.toggle{
+  width:56px;
+  height:30px;
+  background:#ddd;
+  border-radius:999px;
+  position:relative;
+  cursor:pointer;
+  transition:.2s;
+}
+.toggle::after{
+  content:"";
+  position:absolute;
+  width:24px;
+  height:24px;
+  top:3px;
+  left:3px;
+  background:white;
+  border-radius:50%;
+  transition:.2s;
+}
+.toggle.on{
+  background:linear-gradient(90deg,var(--pink),var(--purple));
+}
+.toggle.on::after{
+  left:29px;
+}
+
+input[type=range]{ width:200px; }
+
+.value{
+  font-weight:700;
+  min-width:40px;
+  text-align:right;
+}
+
+.buttons{
+  display:flex;
+  gap:12px;
+  flex-wrap:wrap;
+  margin-top:16px;
+}
+
+button{
+  border:none;
+  padding:12px 18px;
+  border-radius:999px;
+  font-size:16px;
+  cursor:pointer;
+  font-weight:700;
+  background:linear-gradient(135deg,var(--pink),var(--purple));
+  color:white;
+  box-shadow:0 6px 14px rgba(0,0,0,.15);
+}
+button.secondary{
+  background:linear-gradient(135deg,#bbb,#888);
+}
+button:hover{ transform:translateY(-2px); }
+
+.output{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:12px;
+}
+
+.score{ font-size:72px; font-weight:900; }
+
+.rank{
+  font-size:20px;
+  padding:6px 18px;
+  border-radius:999px;
+  background:var(--yellow);
+  font-weight:800;
+}
+
+.bar{
+  width:100%;
+  max-width:480px;
+  height:18px;
+  background:#eee;
+  border-radius:999px;
+  overflow:hidden;
+}
+.bar>div{
+  height:100%;
+  width:0%;
+  background:linear-gradient(90deg,var(--pink),var(--purple));
+  transition:.2s;
+}
+
+/* ===== Legendary overlay ===== */
+#legendary{
+  position:fixed;
+  inset:0;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  background:rgba(0,0,0,.4);
+  z-index:999;
+}
+#legendary .box{
+  background:white;
+  padding:36px 48px;
+  border-radius:32px;
+  text-align:center;
+  animation:pop .4s ease;
+}
+#legendary h1{
+  font-size:42px;
+  margin:0;
+}
+@keyframes pop{
+  from{transform:scale(.6);opacity:0}
+  to{transform:scale(1);opacity:1}
+}
+
+/* confetti */
+.confetti{
+  position:fixed;
+  width:10px;
+  height:10px;
+  background:red;
+  top:-10px;
+  animation:fall linear forwards;
+}
+@keyframes fall{
+  to{ transform:translateY(110vh) rotate(720deg); }
+}
+</style>
+</head>
+
+<body>
+
+<h1>🍬 Candy Popularity Game</h1>
+<div class="subtitle">Build a candy. Try to reach Legendary!</div>
+
+<div class="card">
+<h2>🎛️ Build Your Candy</h2>
+<div id="toggles"></div>
+
+<div class="row">
+  <b>🍭 Sugar</b>
+  <div class="switch">
+    <input id="sugar" type="range" min="0" max="1" step="0.01" value="0.50">
+    <div class="value" id="sugarVal">0.50</div>
+  </div>
+</div>
+
+<div class="row">
+  <b>💰 Price</b>
+  <div class="switch">
+    <input id="price" type="range" min="0" max="1" step="0.01" value="0.50">
+    <div class="value" id="priceVal">0.50</div>
+  </div>
+</div>
+
+<div class="buttons">
+  <button id="random">🎲 Random Candy</button>
+  <button id="reset" class="secondary">↩️ Reset</button>
+</div>
+</div>
+
+<div class="card">
+<h2>🏆 Popularity Score</h2>
+<div class="output">
+  <div class="score" id="score">--</div>
+  <div class="rank" id="rank">--</div>
+  <div class="bar"><div id="barFill"></div></div>
+</div>
+</div>
+
+<div id="legendary">
+  <div class="box">
+    <h1>🌟 Legendary Candy!</h1>
+    <p>You reached 80+ popularity 🎉</p>
+  </div>
+</div>
+
+<script>
+// ===== MODEL =====
+const CONST=0.324837295;
+const COEFS={
+ chocolate:0.266076956,fruity:0.069820845,caramel:-0.018094621,
+ peanutyalmondy:-0.029682527,nougat:0.035841308,
+ crispedricewafer:0.127883848,hard:-0.037398726,
+ bar:-0.10770469,pluribus:-0.038872295,
+ sugarpercent:0.119391804,pricepercent:0.030126493
+};
+
+const FEATURES=[
+ ["chocolate","🍫 Chocolate"],
+ ["fruity","🍓 Fruity"],
+ ["caramel","🍮 Caramel"],
+ ["peanutyalmondy","🥜 Peanut"],
+ ["nougat","🍯 Nougat"],
+ ["crispedricewafer","🧇 Wafer"],
+ ["hard","🪨 Hard"],
+ ["bar","🍫 Bar"],
+ ["pluribus","🧺 Pluribus"]
+];
+
+const state={};
+FEATURES.forEach(([k])=>state[k]=0);
+state.sugarpercent=0.5;
+state.pricepercent=0.5;
+
+let legendaryUnlocked=false;
+
+function clamp(x){return Math.max(0,Math.min(100,x));}
+
+function calc(){
+ let s=CONST;
+ FEATURES.forEach(([k])=>s+=state[k]*COEFS[k]);
+ s+=state.sugarpercent*COEFS.sugarpercent;
+ s+=state.pricepercent*COEFS.pricepercent;
+ return clamp(s*100);
+}
+
+function rankText(v){
+ if(v>=80) return "🌟 Legendary!";
+ if(v>=65) return "🔥 Super Popular";
+ if(v>=45) return "🙂 Okay-ish";
+ return "🥶 Nobody wants this";
+}
+
+function render(){
+ document.getElementById("sugarVal").textContent=state.sugarpercent.toFixed(2);
+ document.getElementById("priceVal").textContent=state.pricepercent.toFixed(2);
+ const v=calc();
+ document.getElementById("score").textContent=v.toFixed(1);
+ document.getElementById("rank").textContent=rankText(v);
+ document.getElementById("barFill").style.width=v+"%";
+
+ if(v>=80 && !legendaryUnlocked){
+   legendaryUnlocked=true;
+   showLegendary();
+ }
+}
+
+function build(){
+ const box=document.getElementById("toggles");
+ box.innerHTML="";
+ FEATURES.forEach(([k,label])=>{
+  const row=document.createElement("div");
+  row.className="row";
+  const t=document.createElement("div");
+  t.className="toggle"+(state[k]?" on":"");
+  t.onclick=()=>{state[k]^=1;build();render();};
+  row.innerHTML=`<b>${label}</b>`;
+  row.appendChild(t);
+  box.appendChild(row);
+ });
+}
+
+// Legendary animation
+function showLegendary(){
+ const overlay=document.getElementById("legendary");
+ overlay.style.display="flex";
+ for(let i=0;i<80;i++){
+   const c=document.createElement("div");
+   c.className="confetti";
+   c.style.left=Math.random()*100+"vw";
+   c.style.background=`hsl(${Math.random()*360},80%,60%)`;
+   c.style.animationDuration=(2+Math.random()*2)+"s";
+   document.body.appendChild(c);
+   setTimeout(()=>c.remove(),4000);
+ }
+ setTimeout(()=>overlay.style.display="none",2000);
+}
+
+// sliders
+sugar.oninput=e=>{state.sugarpercent=parseFloat(e.target.value);render();}
+price.oninput=e=>{state.pricepercent=parseFloat(e.target.value);render();}
+
+// Random with realism constraints
+random.onclick=()=>{
+ FEATURES.forEach(([k])=>state[k]=Math.random()<0.5?1:0);
+
+ // constraints
+ if(state.hard){
+   state.bar=0;
+   state.crispedricewafer=0;
+   state.nougat=0;
+ }
+ if(state.bar) state.pluribus=0;
+ if(state.pluribus) state.bar=0;
+
+ // sugar realism
+ if(state.hard) state.sugarpercent=0.6+Math.random()*0.3;
+ else state.sugarpercent=0.45+Math.random()*0.25;
+
+ // price realism
+ if(state.bar||state.chocolate) state.pricepercent=0.5+Math.random()*0.3;
+ else state.pricepercent=0.2+Math.random()*0.3;
+
+ build();render();
+};
+
+reset.onclick=()=>{
+ FEATURES.forEach(([k])=>state[k]=0);
+ state.sugarpercent=0.5;
+ state.pricepercent=0.5;
+ legendaryUnlocked=false;
+ build();render();
+};
+
+build();render();
+</script>
+
+</body>
+</html>
